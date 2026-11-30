@@ -69,3 +69,9 @@ The user's local-only instruction supersedes the earlier CI approach. The new pr
 Product PR: https://github.com/advatar/Loggify/pull/10. Align PR: https://github.com/advatar/Align/pull/150. Current dossier in Align: `integrations/loggify/results/local-20261117/`; one-command local reproduction: `integrations/loggify/README.md`.
 
 Evidence is unsigned. Issuer authentication, qualified legal decisions, named quality ownership/real quality record and the human release decision remain HOLD. Local hashes are integrity checks, never an authenticated signer or permission. No GitHub CI, Sigstore, log fallback or artifact upload is used by this implementation; artifact quota and disabled Actions are no longer dependencies. #103 remains open for its missing acceptance evidence and independent human review.
+
+## Gateway release evidence (#12)
+
+The ordinary local check can deliver the fresh gateway package and native TAP
+through an independently installed Align workspace binding. The release record
+covers the gateway. The TypeScript SDK keeps its own suite.
