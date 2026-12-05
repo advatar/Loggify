@@ -1,0 +1,89 @@
+# Experimental Quail analytics adapter (issue #14)
+
+This is **not part of gateway ingestion**. The production SDKs, gateway,
+Collector, storage and ordinary operational logging do not import Quail.
+
+Quail is an optional, GPU-backed **offline analysis** of pre-approved
+trace projections. The adapter does not read arbitrary OTLP, prompts,
+conversations, patient records, account identifiers or request bodies.
+It only accepts exactly seven fields. Analysis text is provided by an
+independent controlled projection step and **cannot be assumed safe**
+merely because it passes this schema. Human review / an external
+sanitization and authorization pipeline is required before export.
+
+## Requirements
+
+- Python 3.12, `pyarrow` for Arrow/Parquet export
+- `quail-engine` and supported CUDA GPU for evaluation only
+- A protected private Quail service or HTTPS endpoint
+- Separate tenant-scoped reviewed JSONL files, and explicit operator approval
+
+Install in an isolated virtual environment:
+
+```sh
+python3.12 -m venv .venv-quail
+. .venv-quail/bin/activate
+pip install pyarrow
+# Only on an approved supported CUDA host:
+pip install quail-engine
+```
+
+A projection input file has one object per line, containing **exactly**:
+`tenant_id`, `trace_id`, `span_id`, `agent_run_id`, `event_type`,
+`tool_status` and `analysis_text`. Restrict `analysis_text` to an
+approved short analytical excerpt / synthetic material, not full prompts.
+The operator flag is an attestation, **not an automatic deidentifier**.
+
+```sh
+python -m unittest discover -s analytics -p 'test_*.py'
+python -m analytics.quail_adapter export \
+  --input /secure/reviewed/tenant-a.jsonl \
+  --out /secure/exports/tenant-a.parquet \
+  --tenant tenant-a --approved-sanitized
+
+python -m analytics.quail_adapter evaluate \
+  --input /secure/exports/tenant-a.parquet \
+  --out /secure/findings/tenant-a.parquet \
+  --endpoint https://quail.internal.example \
+  --approved-sanitized
+```
+
+The example predicate searches for *potential* unsupported assertions
+in agent responses. It is an exploratory evaluation, not a compliance
+verdict. Only trace identifiers are selected as output. Independently
+check model accuracy, false positives and negatives before any use.
+No automatic updates to Align, Decide, agent policy or care plans.
+
+## Operational restrictions
+
+1. **Fail closed.** Export requires explicit acknowledgement, exact fields,
+   matching tenant, bounded text and valid enumerations. Do not mix tenants.
+   Store export files and results on encrypted restricted storage.
+2. **No automatic content capture.** Keep prompts, credentials, PHI/PII,
+   model raw outputs and conversations out of the projection. Attribute
+   allowlisting alone does not detect sensitive words in `analysis_text`.
+3. **Endpoint trust.** Use TLS and service authentication with a private
+   Quail deployment. The adapter checks HTTPS/loopback transport but does
+   not independently validate authorization, residency or model provenance.
+4. **No capacity/security claim.** The Quail-GPU query has not been run
+   on a supported GPU for this integration. Its API may change; pin a
+   tested dependency revision before promotion.
+5. **No continuous export by default.** Do not attach this path to public
+   OTLP ingestion, mobile clients or automatic production forwarding.
+
+## Follow-on acceptance gates
+
+- Synthetic trace fixture, standalone export test with PyArrow, and
+  GPU-backed Quail result verified against hand-labeled evidence.
+- Enforced trusted export approval (not just CLI attestation), authenticated
+  service-to-service identity and per-tenant data access controls.
+- Model/configuration revision recorded with result metadata; document
+  error rates and abstentions. Evaluate adversarial prompt injection.
+- Benchmark Quail against conventional SQL + model inference on the same
+  trace corpus and hardware; measure throughput, accuracy, p95, token use,
+  VRAM and total cost. Report cold/warm runs separately.
+- Retention, deletion, key rotation, residency and independent security
+  review before using operational traces.
+
+Quail upstream: https://github.com/fsdatalab/quail
+Docs: https://fsdatalab.github.io/quail/docs
