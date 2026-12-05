@@ -87,3 +87,49 @@ No automatic updates to Align, Decide, agent policy or care plans.
 
 Quail upstream: https://github.com/fsdatalab/quail
 Docs: https://fsdatalab.github.io/quail/docs
+
+## Apple Silicon native path (experimental)
+
+The `native_analytics.py` adapter uses **DuckDB** for strict SQL prefiltering
+and **MLX LM** for model-based triage. It does not need NVIDIA CUDA. It is
+opt-in; it does not change gateway ingestion. It accepts only the same
+operator-reviewed Parquet projection exported above.
+
+On an Apple Silicon Mac with a local Python 3.11+ environment:
+
+```sh
+python3 -m venv .venv-analytics
+source .venv-analytics/bin/activate
+pip install duckdb pyarrow mlx-lm
+python -m unittest discover -s analytics -p 'test_*.py' -v
+python -m analytics.native_analytics \
+  --input /secure/exports/tenant-a.parquet \
+  --out /secure/findings/tenant-a.jsonl \
+  --tenant tenant-a \
+  --model mlx-community/Llama-3.2-3B-Instruct-4bit \
+  --approved-sanitized
+```
+
+The model above is an example compatible model, not an approved or validated
+production model. Download only after verifying the model origin, license
+and version, and operate completely offline for restricted data. MLX model
+initialization may fetch weights if not cached.
+
+The query uses parameter-bound Parquet paths and tenant equality checks,
+then filters for agent responses. The evaluator receives only approved
+`analysis_text` excerpts. Outcomes are strictly `yes`, `no` or
+`abstain`; no raw excerpt or completion is written to the result file.
+A `yes` verdict is an **unqualified candidate for human review**, never
+an authorization or a clinical safety determination.
+
+### Validation distinction
+
+Pure Python tests exercise guardrails and mocked DuckDB/Arrow contracts.
+They are **not a substitute** for real DuckDB/PyArrow fixture tests, MLX
+model execution, model-accuracy evaluation, Apple Metal profiling, or a
+Quail CUDA end-to-end run. Capture the exact dependency versions, model
+revision, hashes, host OS/hardware and commands for reproduction.
+
+Do not turn this prototype into an automated pipeline until access approval,
+tenant-enforced storage, data deletion, restricted output permissions, and
+prompt-injection evaluation are independently qualified.
