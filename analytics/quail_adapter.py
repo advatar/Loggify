@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from urllib.parse import urlsplit
 from pathlib import Path
 
 FIELDS = ("tenant_id", "trace_id", "span_id", "agent_run_id", "event_type",
@@ -74,16 +75,26 @@ def export_parquet(source: Path, target: Path, tenant: str) -> int:
 def run_quail(parquet_file: Path, endpoint: str, model: str, device: str,
               output: Path) -> int:
     """Only sends approved analysis_text. Output contains trace identifiers."""
+    import pyarrow as pa
     import pyarrow.parquet as pq
     import quail
 
-    if not endpoint.startswith("https://") and not endpoint.startswith("http://127.0.0.1:"):
-        raise ValueError("Quail endpoint must use HTTPS or local loopback")
+    parsed = urlsplit(endpoint)
+    # Quail currently speaks unencrypted gRPC/Arrow Flight: never send
+    # approved traces directly to a network host. Use an SSH tunnel to loopback.
+    if parsed.scheme != "grpc" or parsed.hostname not in ("127.0.0.1", "localhost") or not parsed.port or parsed.username or parsed.password:
+        raise ValueError("Quail requires grpc://127.0.0.1:PORT (local or tunneled)")
     if output.exists():
         raise FileExistsError("refusing to overwrite query output")
     table = pq.read_table(parquet_file)
     if set(table.column_names) != set(FIELDS):
         raise ValueError("unexpected Parquet fields")
+    tenants = set(table.column("tenant_id").to_pylist())
+    if len(tenants) != 1 or None in tenants:
+        raise ValueError("Quail projection must contain exactly one tenant")
+    # OpenTelemetry span IDs are not necessarily unique across all traces.
+    table = table.append_column("document_id",
+                                pa.array([str(i) for i in range(table.num_rows)]))
     query = """
     SELECT r.tenant_id, r.trace_id, r.span_id, r.agent_run_id
     FROM traces r
@@ -98,7 +109,7 @@ def run_quail(parquet_file: Path, endpoint: str, model: str, device: str,
         endpoint=endpoint,
     ) as session:
         session.register("traces", quail.DocumentProvider.from_table(
-            table, id_col="span_id"))
+            table, id_col="document_id"))
         result = session.sql(query, dialect="bq").submit()
         for _ in result.watch():
             pass
