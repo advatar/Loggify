@@ -87,3 +87,20 @@ covers the gateway. The TypeScript SDK keeps its own suite.
 - [ ] Qualify authorization, sanitization, provenance and benchmark accuracy/cost before production.
 
 This is an experimental draft; an `--approved-sanitized` CLI assertion is not a trusted approval or deidentification mechanism. No production forwarding or compliance claim is authorized.
+
+### December 5 native analytics continuation
+
+- [x] Add an optional DuckDB SQL-prefilter + MLX Apple Silicon analysis path.
+- [x] Add strict YES/NO/ABSTAIN parsing and identifier-only findings.
+- [x] Add dependency-free mock contracts and an opt-in real DuckDB/PyArrow integration test.
+- [x] Pass five local dependency-free native adapter guard tests on Linux (prototype copy).
+- [ ] Execute repository's entire Python test suite with DuckDB/PyArrow installed.
+- [ ] Exercise MLX generation on actual Apple Silicon and record CPU/GPU timings.
+- [ ] Execute Quail remote or local query on a supported CUDA host.
+- [ ] Audit export authorization, raw-text sanitization, symlink/path handling,
+      model revision and audit provenance before connecting real traces.
+
+Environment limitation: DuckDB, PyArrow and MLX LM are not installed in the
+current Linux execution environment; pip fetch failed due DNS resolution.
+Mocked tests are not evidence of live SQL, Metal, or CUDA qualification.
+The PR stays DRAFT and must not be merged on these results alone.
