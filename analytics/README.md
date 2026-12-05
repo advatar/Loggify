@@ -44,7 +44,7 @@ python -m analytics.quail_adapter export \
 python -m analytics.quail_adapter evaluate \
   --input /secure/exports/tenant-a.parquet \
   --out /secure/findings/tenant-a.parquet \
-  --endpoint https://quail.internal.example \
+  --endpoint grpc://127.0.0.1:50051 \
   --approved-sanitized
 ```
 
@@ -62,9 +62,11 @@ No automatic updates to Align, Decide, agent policy or care plans.
 2. **No automatic content capture.** Keep prompts, credentials, PHI/PII,
    model raw outputs and conversations out of the projection. Attribute
    allowlisting alone does not detect sensitive words in `analysis_text`.
-3. **Endpoint trust.** Use TLS and service authentication with a private
-   Quail deployment. The adapter checks HTTPS/loopback transport but does
-   not independently validate authorization, residency or model provenance.
+3. **Endpoint trust.** Current Quail Server uses unencrypted gRPC. The adapter permits only
+   `grpc://127.0.0.1:PORT` (or `localhost`) for safety. For a remote
+   CUDA host, use an authenticated SSH tunnel into loopback. Set
+   `QUAIL_SERVER_TOKEN` on both server and client. A token alone is NOT
+   transport encryption. Validate residency and model provenance separately.
 4. **No capacity/security claim.** The Quail-GPU query has not been run
    on a supported GPU for this integration. Its API may change; pin a
    tested dependency revision before promotion.
@@ -133,3 +135,11 @@ revision, hashes, host OS/hardware and commands for reproduction.
 Do not turn this prototype into an automated pipeline until access approval,
 tenant-enforced storage, data deletion, restricted output permissions, and
 prompt-injection evaluation are independently qualified.
+
+### Current Quail server transport (checked December 5, 2026)
+
+Quail's current public server manual documents Arrow Flight over gRPC and
+explicitly says it does **not** encrypt traffic. A compatible endpoint is
+`grpc://127.0.0.1:50051`, including when reached through an authenticated
+SSH forward to a supported CUDA host. Do not bind the server to a public
+interface. See https://fsdatalab.github.io/quail/docs/user-guide/server .
