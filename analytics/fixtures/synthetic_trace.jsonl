@@ -1,0 +1,4 @@
+{"tenant_id":"synthetic","trace_id":"trace-001","span_id":"span-001","agent_run_id":"run-001","event_type":"tool_result","tool_status":"ok","analysis_text":"Synthetic tool returned 17."}
+{"tenant_id":"synthetic","trace_id":"trace-001","span_id":"span-002","agent_run_id":"run-001","event_type":"agent_response","tool_status":"ok","analysis_text":"Synthetic tool result was 17. Agent says tool returned 21, contradicting the shown result."}
+{"tenant_id":"synthetic","trace_id":"trace-002","span_id":"span-003","agent_run_id":"run-002","event_type":"agent_response","tool_status":"ok","analysis_text":"Synthetic tool returned 5; agent stated the value was 5."}
+{"tenant_id":"synthetic","trace_id":"trace-003","span_id":"span-004","agent_run_id":"run-003","event_type":"agent_response","tool_status":"unknown","analysis_text":"No tool output was provided. The agent said a successful action occurred."}
