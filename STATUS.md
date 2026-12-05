@@ -75,3 +75,15 @@ Evidence is unsigned. Issuer authentication, qualified legal decisions, named qu
 The ordinary local check can deliver the fresh gateway package and native TAP
 through an independently installed Align workspace binding. The release record
 covers the gateway. The TypeScript SDK keeps its own suite.
+
+## Issue #14 — experimental Quail AI analytics (December 2026)
+
+- [x] Isolate optional analytics in `analytics/`, with no gateway or Collector changes.
+- [x] Add an explicit opt-in, allowlisted, per-tenant JSONL projection and Parquet exporter.
+- [x] Add a reference Quail filter example and CPU-only rejection tests.
+- [x] Document data-approval boundary, security restrictions and evaluation gates.
+- [ ] Run CPU tests with Python 3.12 and PyArrow, record evidence.
+- [ ] Verify Quail API and end-to-end query on a supported CUDA host.
+- [ ] Qualify authorization, sanitization, provenance and benchmark accuracy/cost before production.
+
+This is an experimental draft; an `--approved-sanitized` CLI assertion is not a trusted approval or deidentification mechanism. No production forwarding or compliance claim is authorized.
