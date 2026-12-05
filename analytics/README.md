@@ -143,3 +143,20 @@ explicitly says it does **not** encrypt traffic. A compatible endpoint is
 `grpc://127.0.0.1:50051`, including when reached through an authenticated
 SSH forward to a supported CUDA host. Do not bind the server to a public
 interface. See https://fsdatalab.github.io/quail/docs/user-guide/server .
+
+### Reproducible synthetic benchmark on Apple Silicon
+
+After installing the native dependencies, run:
+
+```sh
+python -m analytics.benchmark_native \
+  --synthetic-jsonl analytics/fixtures/synthetic_trace.jsonl \
+  --tenant synthetic \
+  --model mlx-community/Llama-3.2-3B-Instruct-4bit \
+  --repetitions 3 --acknowledge-synthetic
+```
+
+Record the exact model revision, macOS version, `pip freeze`, hardware,
+cold model-load time, warm inference time, and gold-label accuracy separately.
+The script refuses nondeterministic counts but cannot establish full
+reproducibility, model safety, GPU utilization or cost parity by itself.
