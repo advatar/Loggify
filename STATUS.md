@@ -107,3 +107,10 @@ This is an experimental draft; an `--approved-sanitized` CLI assertion is not a 
 - [x] Built the npm workspaces and passed the gateway (4), TypeScript (2), Swift (2), Dart (2), and Python release-evidence (7) tests.
 
 PR #15 remains under review. CUDA execution and production qualification remain open.
+
+### Independent qualification on issue #14
+
+- [ ] Reproduce baseline tests, Metal inference and benchmark on the pinned snapshot.
+- [ ] Freeze independent synthetic labels, measure accuracy, adversarial behavior and context loss.
+- [ ] Measure serial capacity and compare isolated optimization experiments.
+- [ ] Audit governance and Quail compatibility, fix verified defects and publish evidence and decisions.
