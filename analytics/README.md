@@ -158,5 +158,48 @@ python -m analytics.benchmark_native \
 
 Record the exact model revision, macOS version, `pip freeze`, hardware,
 cold model-load time, warm inference time, and gold-label accuracy separately.
-The script refuses nondeterministic counts but cannot establish full
+The script checks per-span findings across runs but cannot establish full
 reproducibility, model safety, GPU utilization or cost parity by itself.
+
+### M5 Max validation, December 6, 2026
+
+The export and native CLIs processed the checked-in four-row synthetic fixture
+offline on an Apple M5 Max (40 GPU cores, 128 GiB, macOS 27.2.1 build 26B131).
+MLX reported Metal available and selected GPU 0. DuckDB selected three agent
+responses and excluded the tool-result row. The original prompt elicited
+explanations and all three responses parsed as abstentions. After clarifying
+the single-word instruction and missing-evidence rule, the strict parser
+produced these findings.
+
+| Span | Evidence | Expected | Observed |
+| --- | --- | --- | --- |
+| span-002 | Tool returned 17, agent reported 21 | YES | YES |
+| span-003 | Tool and agent both reported 5 | NO | NO |
+| span-004 | Agent claimed success without a tool result | ABSTAIN | ABSTAIN |
+
+All four passes produced identical findings. Model initialization in a fresh
+process with locally cached weights took 1.466 s. The first three-candidate
+analysis took 0.435 s. Subsequent passes took 0.246, 0.245 and 0.245 s.
+These elapsed times include SQL, classification and findings output. In a
+separate instrumented run, the two DuckDB queries including fetch took
+1.3–1.4 ms warm. The three MLX evaluator calls including tokenization and
+device synchronization took 242.1–244.3 ms warm. These are host wall times.
+The three labels served as development fixtures. Accuracy on independent data,
+production-scale latency and Quail CUDA execution remain unmeasured.
+
+Reproduce from the repository root with Python 3.12.13 and the local snapshot of
+`mlx-community/Qwen3-Coder-30B-A3B-Instruct-4bit` at revision
+`6e302ea604ad9ab206367e2c501d1571023e7b6d`. Fixture SHA-256 is
+`1997c7176650964a7f82b1f698370e0ca53b271107a877d34d21f0d9b0c42e9e`.
+
+```sh
+python3.12 -m venv .venv-analytics
+. .venv-analytics/bin/activate
+pip install -r analytics/requirements-m5-validation.txt
+export HF_HUB_OFFLINE=1
+export LOGGIFY_TEST_MLX_MODEL="$HOME/.cache/huggingface/hub/models--mlx-community--Qwen3-Coder-30B-A3B-Instruct-4bit/snapshots/6e302ea604ad9ab206367e2c501d1571023e7b6d"
+python -m unittest discover -s analytics -v
+python -m analytics.benchmark_native --tenant synthetic \
+  --synthetic-jsonl analytics/fixtures/synthetic_trace.jsonl \
+  --model "$LOGGIFY_TEST_MLX_MODEL" --repetitions 4 --acknowledge-synthetic
+```

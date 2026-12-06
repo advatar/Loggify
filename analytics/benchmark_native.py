@@ -6,6 +6,7 @@ Outputs timings and counts, not raw excerpts.
 from __future__ import annotations
 
 import argparse
+import filecmp
 import json
 import platform
 import statistics
@@ -30,8 +31,10 @@ def benchmark(source: Path, tenant: str, model: str, repetitions: int) -> dict:
         durations = []
         summaries = []
         for iteration in range(repetitions):
-            result = analyze(parquet, root / f"result-{iteration}.jsonl",
-                             tenant, evaluator)
+            output = root / f"result-{iteration}.jsonl"
+            result = analyze(parquet, output, tenant, evaluator)
+            if iteration and not filecmp.cmp(root / "result-0.jsonl", output, shallow=False):
+                raise RuntimeError("non-repeatable per-span findings")
             durations.append(result["elapsed_s"])
             summaries.append({key: result[key] for key in ("candidates", "flagged", "abstained")})
         if any(result != summaries[0] for result in summaries):
@@ -39,6 +42,7 @@ def benchmark(source: Path, tenant: str, model: str, repetitions: int) -> dict:
         return {"platform": platform.platform(), "architecture": platform.machine(),
                 "model_id": model, "source_rows": count, "runs": repetitions,
                 "load_seconds": round(load_seconds, 3),
+                "query_seconds_by_run": durations,
                 "median_query_seconds": round(statistics.median(durations), 3),
                 "max_query_seconds": round(max(durations), 3),
                 "min_query_seconds": round(min(durations), 3),
