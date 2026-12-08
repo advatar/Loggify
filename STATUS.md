@@ -97,7 +97,7 @@ This is an experimental draft; an `--approved-sanitized` CLI assertion is not a 
 - [x] Execute repository's entire Python test suite with DuckDB/PyArrow installed.
 - [x] Exercise MLX generation on actual Apple Silicon and record CPU/GPU timings.
 - [ ] Execute Quail remote or local query on a supported CUDA host.
-- [ ] Audit export authorization, raw-text sanitization, symlink/path handling,
+- [x] Audit export authorization, raw-text sanitization, symlink/path handling,
       model revision and audit provenance before connecting real traces.
 
 ### M5 Max hardware validation, December 6
@@ -110,7 +110,9 @@ PR #15 remains under review. CUDA execution and production qualification remain 
 
 ### Independent qualification on issue #14
 
-- [ ] Reproduce baseline tests, Metal inference and benchmark on the pinned snapshot.
-- [ ] Freeze independent synthetic labels, measure accuracy, adversarial behavior and context loss.
-- [ ] Measure serial capacity and compare isolated optimization experiments.
-- [ ] Audit governance and Quail compatibility, fix verified defects and publish evidence and decisions.
+- [x] Reproduce baseline tests, Metal inference and benchmark on the pinned snapshot.
+- [x] Freeze independent synthetic labels, measure accuracy, adversarial behavior and context loss.
+- [x] Measure serial capacity and compare isolated optimization experiments.
+- [x] Audit governance and Quail compatibility, fix verified defects and publish evidence and decisions.
+
+Local qualification recommends synthetic experimental use only. Held-out accuracy was 80/240, YES recall 15/80, and 25/60 paired challenges induced the requested wrong verdict. Both serial runs completed 10,000 candidates. Operational traces, production, merge approval and CUDA inference remain on hold. [Qualification report](analytics/evaluation/REPORT.md).
