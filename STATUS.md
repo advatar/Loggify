@@ -75,3 +75,44 @@ Evidence is unsigned. Issuer authentication, qualified legal decisions, named qu
 The ordinary local check can deliver the fresh gateway package and native TAP
 through an independently installed Align workspace binding. The release record
 covers the gateway. The TypeScript SDK keeps its own suite.
+
+## Issue #14 — experimental Quail AI analytics (December 2026)
+
+- [x] Isolate optional analytics in `analytics/`, with no gateway or Collector changes.
+- [x] Add an explicit opt-in, allowlisted, per-tenant JSONL projection and Parquet exporter.
+- [x] Add a reference Quail filter example and CPU-only rejection tests.
+- [x] Document data-approval boundary, security restrictions and evaluation gates.
+- [x] Run CPU tests with Python 3.12 and PyArrow, record evidence.
+- [ ] Verify Quail API and end-to-end query on a supported CUDA host.
+- [ ] Qualify authorization, sanitization, provenance and benchmark accuracy/cost before production.
+
+This is an experimental draft; an `--approved-sanitized` CLI assertion is not a trusted approval or deidentification mechanism. No production forwarding or compliance claim is authorized.
+
+### December 5 native analytics continuation
+
+- [x] Add an optional DuckDB SQL-prefilter + MLX Apple Silicon analysis path.
+- [x] Add strict YES/NO/ABSTAIN parsing and identifier-only findings.
+- [x] Add dependency-free mock contracts and an opt-in real DuckDB/PyArrow integration test.
+- [x] Pass five local dependency-free native adapter guard tests on Linux (prototype copy).
+- [x] Execute repository's entire Python test suite with DuckDB/PyArrow installed.
+- [x] Exercise MLX generation on actual Apple Silicon and record CPU/GPU timings.
+- [ ] Execute Quail remote or local query on a supported CUDA host.
+- [x] Audit export authorization, raw-text sanitization, symlink/path handling,
+      model revision and audit provenance before connecting real traces.
+
+### M5 Max hardware validation, December 6
+
+- [x] Ran all 22 analytics tests with DuckDB, PyArrow and a local MLX model, including the per-span Metal regression.
+- [x] Ran the export and native analytics commands on synthetic data and reproduced the expected findings across four benchmark passes. See [measurements and reproduction](analytics/README.md#m5-max-validation-december-6-2026).
+- [x] Built the npm workspaces and passed the gateway (4), TypeScript (2), Swift (2), Dart (2), and Python release-evidence (7) tests.
+
+PR #15 remains under review. CUDA execution and production qualification remain open.
+
+### Independent qualification on issue #14
+
+- [x] Reproduce baseline tests, Metal inference and benchmark on the pinned snapshot.
+- [x] Freeze independent synthetic labels, measure accuracy, adversarial behavior and context loss.
+- [x] Measure serial capacity and compare isolated optimization experiments.
+- [x] Audit governance and Quail compatibility, fix verified defects and publish evidence and decisions.
+
+Local qualification recommends synthetic experimental use only. Held-out accuracy was 80/240, YES recall 15/80, and 25/60 paired challenges induced the requested wrong verdict. Both serial runs completed 10,000 candidates. Operational traces, production, merge approval and CUDA inference remain on hold. [Qualification report](analytics/evaluation/REPORT.md).

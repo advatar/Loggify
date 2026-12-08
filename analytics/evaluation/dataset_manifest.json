@@ -1,0 +1,12 @@
+{
+  "projections_sha256": "b56579973f51debdabb7abf3961908b0409cdbfba7ac520f3c5c8b03bf62d17e",
+  "labels_sha256": "f604153976476758d3cf8335046e87dc6f348f93d9a10dd6cf2c2ed32002ff63",
+  "rows": 752,
+  "traces": 360,
+  "suites": {
+    "held": 240,
+    "control": 60,
+    "challenge": 60
+  },
+  "generator_sha256": "441ed614e970d17a4d52b9d5ca237c87c350a443628e5e8f9c94949b967dcf35"
+}
