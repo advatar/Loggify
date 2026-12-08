@@ -8,21 +8,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 from analytics.native_analytics import analyze
-from analytics.quail_adapter import FIELDS
-
-
-class FakeSchema:
-    names = list(FIELDS)
-
-    @staticmethod
-    def field(name):
-        return types.SimpleNamespace(type="string")
 
 
 class FakeDB:
-    def __init__(self, rows, foreign=False):
+    def __init__(self, rows):
         self.rows = rows
-        self.foreign = foreign
         self.calls = []
         self.closed = False
 
@@ -30,8 +20,8 @@ class FakeDB:
         self.calls.append((query, parameters))
         return self
 
-    def fetchone(self):
-        return (int(self.foreign),)
+    def register(self, name, table):
+        self.table_name = name
 
     def fetchall(self):
         return self.rows
@@ -55,15 +45,13 @@ class ContractTests(unittest.TestCase):
             src = Path(directory) / "in.parquet"
             src.write_bytes(b"synthetic fake Parquet marker")
             dest = Path(directory) / "out.jsonl"
-            fake = FakeDB(rows, foreign=foreign)
+            fake = FakeDB(rows)
             evaluator = FakeEvaluator()
             duckdb = types.SimpleNamespace(connect=lambda **_: fake)
-            pyarrow = types.ModuleType("pyarrow")
-            parquet = types.ModuleType("pyarrow.parquet")
-            parquet.read_schema = lambda path: FakeSchema()
-            pyarrow.parquet = parquet
-            with patch.dict(sys.modules, {"duckdb": duckdb, "pyarrow": pyarrow,
-                                          "pyarrow.parquet": parquet}):
+            with patch.dict(sys.modules, {"duckdb": duckdb}), patch(
+                "analytics.native_analytics.read_reviewed_parquet",
+                side_effect=ValueError("mixed tenant") if foreign else None,
+            ):
                 if foreign:
                     with self.assertRaisesRegex(ValueError, "mixed"):
                         analyze(src, dest, "tenant-a", evaluator, limit=limit)
@@ -83,13 +71,13 @@ class ContractTests(unittest.TestCase):
         self.assertEqual([x["verdict"] for x in results], ["yes", "abstain"])
         self.assertNotIn("analysis_text", results[0])
         self.assertNotIn("contradiction", json.dumps(results))
-        self.assertIn("read_parquet(?)", fake.calls[0][0])
-        self.assertEqual(fake.calls[0][1][1], "tenant-a")
+        self.assertIn("FROM projection", fake.calls[0][0])
+        self.assertEqual(fake.calls[0][1], ["tenant-a", 11])
 
     def test_cross_tenant_rejected_before_inference(self):
         fake, evaluator, _ = self.invoke([], foreign=True)
         self.assertEqual(evaluator.seen, [])
-        self.assertTrue(fake.closed)
+        self.assertEqual(fake.calls, [])
 
     def test_more_rows_than_cap_rejected(self):
         with self.assertRaisesRegex(ValueError, "candidate limit"):

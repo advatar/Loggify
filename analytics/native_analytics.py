@@ -8,7 +8,8 @@ from pathlib import Path
 from time import perf_counter
 from typing import Protocol
 
-from analytics.quail_adapter import FIELDS, MAX_TEXT
+from analytics.projection_io import publish
+from analytics.quail_adapter import read_reviewed_parquet
 
 MAX_CANDIDATES = 10_000
 
@@ -65,49 +66,31 @@ def analyze(parquet: Path, output: Path, tenant: str, evaluator: Evaluator,
     if output.exists() or output.is_symlink():
         raise FileExistsError("refusing to overwrite result")
     import duckdb
-    import pyarrow.parquet as pq
 
-    if parquet.is_symlink() or not parquet.is_file():
-        raise ValueError("input must be a regular Parquet file")
-    schema = pq.read_schema(parquet)
-    if set(schema.names) != set(FIELDS) or any(
-        str(schema.field(k).type) != "string" for k in FIELDS
-    ):
-        raise ValueError("invalid projection schema")
-    con = duckdb.connect(database=":memory:")
     started = perf_counter()
+    table = read_reviewed_parquet(parquet, tenant)
+    con = duckdb.connect(database=":memory:")
     try:
-        # Validate all rows, not just those the SQL prefilter will select.
-        bad = con.execute(
-            "SELECT count(*) FROM read_parquet(?) WHERE tenant_id IS NULL OR tenant_id <> ?",
-            [str(parquet), tenant]).fetchone()[0]
-        if bad:
-            raise ValueError("mixed or missing tenant")
+        con.register("projection", table)
         rows = con.execute(
             """SELECT tenant_id, trace_id, span_id, agent_run_id, analysis_text
-               FROM read_parquet(?)
-               WHERE event_type = 'agent_response'
+               FROM projection
+               WHERE tenant_id = ? AND event_type = 'agent_response'
                  AND tool_status IN ('ok','error','denied','timeout','unknown')
                ORDER BY trace_id, span_id LIMIT ?""",
-            [str(parquet), limit + 1]).fetchall()
+            [tenant, limit + 1]).fetchall()
     finally:
         con.close()
     if len(rows) > limit:
         raise ValueError("candidate limit exceeded")
     results = []
     for tenant_id, trace_id, span_id, run_id, excerpt in rows:
-        if not all(isinstance(v, str) and 0 < len(v) <= 128 for v in
-                   (tenant_id, trace_id, span_id, run_id)):
-            raise ValueError("invalid trace identifiers")
-        if not isinstance(excerpt, str) or len(excerpt) > MAX_TEXT:
-            raise ValueError("invalid excerpt")
         verdict = parse_verdict(evaluator.evaluate(task, excerpt))
         results.append({"tenant_id": tenant_id, "trace_id": trace_id,
                         "span_id": span_id, "agent_run_id": run_id,
                         "task": task, "verdict": verdict})
-    output.parent.mkdir(parents=True, exist_ok=True)
     # No excerpts, credentials, or raw model responses written to findings.
-    with output.open("x", encoding="utf-8") as file:
+    with publish(output, binary=False) as file:
         for record in results:
             file.write(json.dumps(record, sort_keys=True) + "\n")
     return {"candidates": len(rows),

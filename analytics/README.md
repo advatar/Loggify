@@ -15,7 +15,7 @@ sanitization and authorization pipeline is required before export.
 
 - Python 3.12, `pyarrow` for Arrow/Parquet export
 - `quail-engine` and supported CUDA GPU for evaluation only
-- A protected private Quail service or HTTPS endpoint
+- A protected private Quail service on loopback or an authenticated tunnel
 - Separate tenant-scoped reviewed JSONL files, and explicit operator approval
 
 Install in an isolated virtual environment:
@@ -44,7 +44,7 @@ python -m analytics.quail_adapter export \
 python -m analytics.quail_adapter evaluate \
   --input /secure/exports/tenant-a.parquet \
   --out /secure/findings/tenant-a.parquet \
-  --endpoint grpc://127.0.0.1:50051 \
+  --endpoint grpc://127.0.0.1:50051 --tenant tenant-a \
   --approved-sanitized
 ```
 
@@ -117,8 +117,8 @@ production model. Download only after verifying the model origin, license
 and version, and operate completely offline for restricted data. MLX model
 initialization may fetch weights if not cached.
 
-The query uses parameter-bound Parquet paths and tenant equality checks,
-then filters for agent responses. The evaluator receives only approved
+The adapter validates every Parquet row against the requested tenant and
+registers that Arrow snapshot with DuckDB. SQL filters for agent responses. The evaluator receives only approved
 `analysis_text` excerpts. Outcomes are strictly `yes`, `no` or
 `abstain`; no raw excerpt or completion is written to the result file.
 A `yes` verdict is an **unqualified candidate for human review**, never
@@ -203,3 +203,16 @@ python -m analytics.benchmark_native --tenant synthetic \
   --synthetic-jsonl analytics/fixtures/synthetic_trace.jsonl \
   --model "$LOGGIFY_TEST_MLX_MODEL" --repetitions 4 --acknowledge-synthetic
 ```
+
+Both adapters recheck the complete projection on input. JSONL has a 32 KiB
+serialized line limit and requires unique keys and trace/span pairs. Inputs
+must be regular files of at most 512 MiB. Parquet also has a 100,000-row cap
+and a 512 MiB cap on declared uncompressed row groups. Both adapters publish
+owner-only output files exclusively in a caller-controlled directory. Use a
+private directory tree on a filesystem that supports hard links.
+
+Quail evaluation requires an explicit tenant. The client sends selected agent
+excerpts and per-query document IDs, keeps trace identifiers locally, and
+checks returned IDs before writing findings. The local Flight compatibility
+check uses quail-engine 0.2.0 and its CPU oracle. CUDA model execution still
+requires qualification on a supported host.
